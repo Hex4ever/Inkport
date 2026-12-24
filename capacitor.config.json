@@ -1,0 +1,15 @@
+{
+  "appId": "com.codesofhex.inkport",
+  "appName": "Inkport",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

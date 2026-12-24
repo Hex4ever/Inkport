@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inkport travel tracker</title>
+<meta name="claude:search" content="A gamified travel tracker app prototype. Mark countries and cities on a dark spinning 3D globe, see which states and regions of a country are done and its completion percentage, check in with GPS, collect passport stamps, log every visit on a timeline, collect landmarks with your own photos, like the New 7 Wonders and UNESCO World Heritage sites, set a home country, log flights or scan a boarding pass, see flight stats like top airlines and hours in the air, track airports and layovers apart from real visits, unlock achievement badges and climb a leaderboard, with a stamp thud, confetti and a level-up screen. True black with a blue glowing globe; visited countries are green, the rest grey. Also: countries visited map, digital passport, scratch map, flight log.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Inkport">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-tab="home">
+  <header>
+    <h1>Inkport</h1>
+    <div class="top"><button id="set" class="cog" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-1.820-.330 1.650 1.650 0 0 0-1 1.510V21a2 2 0 1 1-4 0v-.090A1.650 1.650 0 0 0 9 19.400a1.650 1.650 0 0 0-1.820.330l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0 .330-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 1 1 0-4h.090A1.650 1.650 0 0 0 4.600 9a1.650 1.650 0 0 0-.330-1.820l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 1.820.330H9a1.650 1.650 0 0 0 1-1.510V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.330l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0-.330 1.820V9a1.650 1.650 0 0 0 1.510 1H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg></button><button id="lvl" class="lvl" aria-label="Your level"></button></div>
+  </header>
+  <section class="stage" aria-label="Globe">
+    <canvas id="globe" role="img" aria-label="3D globe of the places you have visited. Use the search box to pick a country by name."></canvas>
+    <svg id="cmap" role="group" aria-label="Regions of the chosen country" hidden></svg>
+    <div class="seg" id="seg"><button data-mode="world">World</button><button data-mode="country">By country</button></div>
+    <div class="zoom" id="zoom" hidden><button data-z="1.6" aria-label="Zoom in">+</button><button data-z="0.625" aria-label="Zoom out">−</button></div>
+    <div class="key"><span class="k1">GPS verified</span><span class="k2">Added by hand</span><span class="k4">Airport only</span><span class="k5">Home</span><span class="k3">Not visited</span></div>
+  </section>
+  <main id="panel" tabindex="-1"><p class="wait">Unfolding the map…</p></main>
+  <nav id="nav" aria-label="Main"></nav>
+</div>
+<dialog id="sheet" aria-label="Details"></dialog>
+<div id="toast" role="status"></div>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/capacitor.js"></script>
+<script src="native.js"></script>
+<script src="fx.js"></script>
+<script src="photos.js"></script>
+<script src="rules.js"></script>
+<script src="globe.js"></script>
+<script src="country.js"></script>
+<script src="scan.js"></script>
+<script src="stampart.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
