@@ -8,7 +8,13 @@ const Native = (() => {
     platform: on ? C.getPlatform() : 'web',
     // Same shape as navigator.geolocation: resolves to a position, rejects with { code: 1 } when refused.
     async position() {
-      if (!on) return new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }) : no({ code: 2 }));
+      if (!on) {
+        if (!navigator.geolocation) throw { code: 2 };
+        const get = o => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, o));
+        // GPS first; indoors or on a weak fix, fall back to a quicker network-based position
+        try { return await get({ enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }
+        catch (e) { if (e?.code === 1) throw e; return get({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }); }
+      }
       let p; try { p = await Geo.checkPermissions(); if (p.location !== 'granted' && p.coarseLocation !== 'granted') p = await Geo.requestPermissions({ permissions: ['location'] }); } catch { throw { code: 2 }; }   // thrown when location services are off
       if (p.location !== 'granted' && p.coarseLocation !== 'granted') throw { code: 1 };
       return Geo.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });

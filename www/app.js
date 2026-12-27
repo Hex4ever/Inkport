@@ -570,7 +570,12 @@ async function checkin() {
     const at = await locate(p.coords.latitude, p.coords.longitude); at?.port ? atAirport(at) : arrive(at);
   } catch (e) {
     if (framed) return open(head('Test a check-in', 'Location is blocked in this preview. It works once the app is on its own web address. Pick a place to try the flow.') + `<div class="tags">${TESTS.map((t, i) => `<button data-test="${i}">${t[0]}</button>`).join('')}</div>`);
-    open(head(e?.code === 1 ? 'Location is off' : "Couldn't find you", e?.code === 1 ? `Allow location for ${Native.on ? 'Inkport in your phone settings' : 'this site in your browser settings'}, then try again. You can still add places by hand.` : 'No location signal. Move somewhere more open and try again.') + '<button class="go" data-do="checkin">Try again</button>');
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const steps = Native.on ? 'Open your phone settings, find Inkport, and set Location to While Using the App.'
+      : iphone ? 'On your iPhone, open Settings, then Privacy & Security, then Location Services. Make sure it is on, then tap Safari Websites and choose While Using the App, with Precise Location on. Then come back and try again.'
+      : 'Allow location for this site in your browser settings, then try again.';
+    const why = e?.code === 1 ? ['Location is off', steps] : e?.code === 3 ? ['No fix yet', 'Your phone took too long to find you. Step outside or near a window and try again.'] : ["Couldn't find you", 'Your phone could not get a location. Check that Location Services is on, then try again.' + (iphone && !Native.on ? ' ' + steps : '')];
+    open(head(why[0], why[1]) + '<button class="go" data-do="checkin">Try again</button>' + `<p class="dim sm">You can still add places by hand. (Location error ${e?.code ?? '?'}${e?.message ? ': ' + esc(e.message) : ''})</p>`);
   }
 }
 function arrive(at, test, port) {
