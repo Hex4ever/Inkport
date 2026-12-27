@@ -118,13 +118,13 @@ const Scan = (() => {
   async function live(video, onLegs, onTick) {
     stop(); const me = turn;
     const read = await reader();                    // fails here, not silently later, if the scanner can't run
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 }, advanced: [{ focusMode: 'continuous' }] }, audio: false });
     if (me !== turn) return s.getTracks().forEach(t => t.stop());
     stream = s; cam = video; video.setAttribute('playsinline', ''); video.muted = true; video.srcObject = s; await video.play();
     (async () => { let i = 0, other = false; while (me === turn) {
       const w = video.videoWidth, h = video.videoHeight;
       if (w && h) {
-        const img = i % 3 === 2 ? grab(video, w, h, 1280, [0, 90, 6, -6][(i / 3 | 0) % 4]) : crop(video, w * .06, h * .18, w * .88, h * .64, 1600);
+        const img = i % 3 === 2 ? grab(video, w, h, 1280, [0, 90, 6, -6][(i / 3 | 0) % 4]) : crop(video, w * .06, h * .18, w * .88, h * .64, i % 3 ? 1600 : 2600);
         const found = await read(img, i % 3 === 1).catch(() => []), legs = found.flatMap(t => bcbp(t));
         if (legs.length && me === turn) { stop(); return onLegs(legs); }
         other ||= found.length > 0; i++; if (me === turn) onTick?.(i, other);

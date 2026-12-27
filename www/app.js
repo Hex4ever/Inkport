@@ -496,7 +496,7 @@ function connects(l) {
 function scanSheet(msg) {
   Scan.stop(); Scan.warm();
   open(head('Scan a ticket', 'Point at the barcode on a boarding pass, or use a screenshot or PDF.') + (msg ? `<p role="alert">${msg}</p>` : '') +
-    (framed || !navigator.mediaDevices ? '' : '<div class="cam" hidden><video muted playsinline autoplay></video></div><p id="scanst" class="dim sm" hidden></p><div class="two" id="camgo" hidden><button class="go" data-do="snap">Take photo</button><button class="alt" data-do="scan">Stop</button></div><button class="alt" data-do="cam">Use the live camera</button>') +
+    (framed || !navigator.mediaDevices ? '' : '<div class="cam" hidden><video muted playsinline autoplay></video></div><p id="scanst" class="dim sm" hidden></p><div class="two" id="camgo" hidden><label class="file go" id="snapl">Take a sharp photo<input id="tf2" type="file" accept="image/*" capture="environment"></label><button class="alt" data-do="scan">Stop</button></div><button class="alt" data-do="cam">Use the live camera</button>') +
     `<p class="dim sm">Is the pass in Wallet or an airline app on this phone? Take a screenshot of it, then choose it here.</p><label class="file">${ic('scan')}Take or choose a photo or PDF<input id="tf" type="file" accept="image/*,application/pdf"></label>
     <label>Or paste the text from your booking email<textarea id="tt" placeholder="Bengaluru (BLR) to Tokyo (NRT), 3 Apr 2026"></textarea></label><button class="alt" data-do="paste">Find flights in this text</button>
     <small class="dim">Everything is read on your device. Only the airports, date and flight number are saved, never your name, booking code or the picture.</small>`);
@@ -527,7 +527,7 @@ async function liveScan(b) {
   const box = $('.cam', sheet), st = $('#scanst', sheet), go = $('#camgo', sheet), t0 = Date.now();
   box.hidden = false; st.hidden = false; st.textContent = 'Starting the camera'; b.hidden = true;
   const tick = (n, other) => { if (!st.isConnected) return; const s = (Date.now() - t0) / 1000;
-    st.textContent = other ? "That barcode isn't a boarding pass. Point at the large barcode on the pass." : s < 8 ? 'Looking for the barcode. Fit it inside the box, about a hand\'s width away.' : 'Still looking. Try more light and hold steady, or tap Take photo.'; };
+    st.textContent = other ? "That barcode isn't a boarding pass. Point at the large barcode on the pass." : s < 8 ? 'Looking for the barcode. Fit it inside the box, about a hand\'s width away.' : 'Still looking. Small barcodes are hard for the live view: tap Take a sharp photo, which uses the full iPhone camera and focuses better.'; };
   try { await Scan.live($('video', box), legs => { Native.buzz?.('light'); gotLegs(legs); }, tick); go.hidden = false; tick(0, false); }
   catch (e) { console.warn(e); Scan.stop(); if (!sheet.open || !box.isConnected) return; box.hidden = true; go.hidden = true;
     st.textContent = e?.name === 'NotAllowedError' ? 'The camera is blocked. On iPhone: Settings, then Apps, then Safari, then Camera, and choose Ask or Allow. Or take a photo with the button below.' : `The live camera didn't start (${esc(e?.name || e?.message || 'error')}). Use Take or choose a photo below instead.`; }
@@ -634,7 +634,9 @@ document.addEventListener('input', e => {
   if (t.id === 'cp') box.innerHTML = q ? DB.countries.filter(c => starts(c.f, q) < 9).slice(0, 8).map(c => `<button data-view="${c.cc}"><span>${esc(c.name)}</span><small class="dim">${pc(T.progress(c.cc).pct)}</small></button>`).join('') || '<p class="dim sm">No country found.</p>' : '';
   if (t.id === 'fa' || t.id === 'fb' || t.id === 'ap' || 'airIn' in t.dataset) { delete t.dataset.i; box.innerHTML = q ? air(q) : ''; }
 });
-document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) return restore(e.target.files[0]); if (e.target.id === 'mp' && e.target.files[0]) return addPhoto(e.target.dataset.k, e.target.files[0]); if (e.target.id === 'pSound' || e.target.id === 'pBuzz') return FX.set(e.target.id === 'pSound' ? 'sound' : 'buzz', e.target.checked); if (e.target.id === 'tf' && e.target.files[0]) return readFile(e.target.files[0]); if (e.target.id === 'cd') { const cc = e.target.dataset.cc, v = e.target.value; commit(() => stampOf(cc).date = v, 'Date saved'); countrySheet(cc); } });
+// the full camera can't open while the live view holds it
+document.addEventListener('click', e => { if (e.target.closest?.('#snapl')) Scan.stop(); }, true);
+document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) return restore(e.target.files[0]); if (e.target.id === 'mp' && e.target.files[0]) return addPhoto(e.target.dataset.k, e.target.files[0]); if (e.target.id === 'pSound' || e.target.id === 'pBuzz') return FX.set(e.target.id === 'pSound' ? 'sound' : 'buzz', e.target.checked); if ((e.target.id === 'tf' || e.target.id === 'tf2') && e.target.files[0]) return readFile(e.target.files[0]); if (e.target.id === 'cd') { const cc = e.target.dataset.cc, v = e.target.value; commit(() => stampOf(cc).date = v, 'Date saved'); countrySheet(cc); } });
 
 /* ---------- backup ---------- */
 async function backup() {
