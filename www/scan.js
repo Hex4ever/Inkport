@@ -24,7 +24,7 @@ const Scan = (() => {
   }
   async function fromPicture(src, w, h) {
     const read = await reader(); let other = false;
-    for (const [max, turn] of [[2200, 0], [1300, 0], [3600, 0], [2000, 12], [2000, -12], [2000, 25], [2000, -25]]) {
+    for (const [max, turn] of [[2200, 0], [1300, 0], [3600, 0], [2000, 6], [2000, -6], [2000, 12], [2000, -12], [2000, 25], [2000, -25]]) {
       const found = await read(grab(src, w, h, max, turn), true);
       const legs = found.flatMap(t => bcbp(t)); if (legs.length) return { legs };
       other ||= found.length > 0;
@@ -106,17 +106,37 @@ const Scan = (() => {
     finally { URL.revokeObjectURL(url); }
   }
 
-  let stream = null, turn = 0;
-  function stop() { turn++; stream?.getTracks().forEach(t => t.stop()); stream = null; }
-  async function live(video, onLegs) {
+  let stream = null, turn = 0, cam = null;
+  function stop() { turn++; stream?.getTracks().forEach(t => t.stop()); stream = null; cam = null; }
+  // part of a video frame, scaled so its long side is at most max
+  function crop(src, x, y, w, h, max) {
+    const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height);
+  }
+  // Live camera. Alternates between the guide box at full detail and the whole frame, so both a close and a distant pass are caught.
+  // onTick(n, other) reports progress: frames looked at, and whether a barcode that isn't a boarding pass was seen.
+  async function live(video, onLegs, onTick) {
     stop(); const me = turn;
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const read = await reader();                    // fails here, not silently later, if the scanner can't run
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     if (me !== turn) return s.getTracks().forEach(t => t.stop());
-    stream = s; video.srcObject = s; await video.play(); const read = await reader();
-    (async () => { let i = 0; while (me === turn) {
-      if (video.videoWidth) { const legs = (await read(grab(video, video.videoWidth, video.videoHeight, 1920, [0, 8, -8, 90, 16, -16][i++ % 6]), true).catch(() => [])).flatMap(t => bcbp(t)); if (legs.length && me === turn) { stop(); return onLegs(legs); } }
-      await new Promise(r => setTimeout(r, 120));
+    stream = s; cam = video; video.setAttribute('playsinline', ''); video.muted = true; video.srcObject = s; await video.play();
+    (async () => { let i = 0, other = false; while (me === turn) {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (w && h) {
+        const img = i % 3 === 2 ? grab(video, w, h, 1280, [0, 90, 6, -6][(i / 3 | 0) % 4]) : crop(video, w * .06, h * .18, w * .88, h * .64, 1600);
+        const found = await read(img, i % 3 === 1).catch(() => []), legs = found.flatMap(t => bcbp(t));
+        if (legs.length && me === turn) { stop(); return onLegs(legs); }
+        other ||= found.length > 0; i++; if (me === turn) onTick?.(i, other);
+      }
+      await new Promise(r => setTimeout(r, 40));
     } })();
   }
-  return { bcbp, text, file, live, stop, warm: () => reader().catch(() => {}) };
+  // A full-detail still from the live camera, read as carefully as a photo.
+  async function snap() {
+    const v = cam; if (!v?.videoWidth) return { legs: [] };
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    stop(); return fromPicture(c, c.width, c.height);
+  }
+  return { bcbp, text, file, live, snap, stop, warm: () => reader().catch(() => {}) };
 })();

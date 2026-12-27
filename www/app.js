@@ -496,8 +496,8 @@ function connects(l) {
 function scanSheet(msg) {
   Scan.stop(); Scan.warm();
   open(head('Scan a ticket', 'Point at the barcode on a boarding pass, or use a screenshot or PDF.') + (msg ? `<p role="alert">${msg}</p>` : '') +
-    (framed || !navigator.mediaDevices ? '' : '<div class="cam" hidden><video muted playsinline></video></div><button class="alt" data-do="cam">Use the live camera</button>') +
-    `<label class="file">${ic('scan')}Take or choose a photo or PDF<input id="tf" type="file" accept="image/*,application/pdf"></label>
+    (framed || !navigator.mediaDevices ? '' : '<div class="cam" hidden><video muted playsinline autoplay></video></div><p id="scanst" class="dim sm" hidden></p><div class="two" id="camgo" hidden><button class="go" data-do="snap">Take photo</button><button class="alt" data-do="scan">Stop</button></div><button class="alt" data-do="cam">Use the live camera</button>') +
+    `<p class="dim sm">Is the pass in Wallet or an airline app on this phone? Take a screenshot of it, then choose it here.</p><label class="file">${ic('scan')}Take or choose a photo or PDF<input id="tf" type="file" accept="image/*,application/pdf"></label>
     <label>Or paste the text from your booking email<textarea id="tt" placeholder="Bengaluru (BLR) to Tokyo (NRT), 3 Apr 2026"></textarea></label><button class="alt" data-do="paste">Find flights in this text</button>
     <small class="dim">Everything is read on your device. Only the airports, date and flight number are saved, never your name, booking code or the picture.</small>`);
 }
@@ -514,17 +514,27 @@ function legSheet() {
 }
 function gotLegs(r) {
   legs = r.legs || r; if (legs.length) return legSheet();
-  scanSheet(r.other ? 'That barcode is not from a boarding pass. Try the large one on the pass itself.' : r.typed ? 'No flights found. Include airport codes, such as BLR to NRT.' : 'No boarding pass barcode found. Try a sharper, closer photo, or paste the booking text.');
+  scanSheet(r.other ? 'That barcode is not from a boarding pass. Try the large one on the pass itself.' : r.typed ? 'No flights found. Include airport codes, such as BLR to NRT.' : 'No boarding pass barcode found. If the pass is on this phone, use a screenshot of it. Otherwise try a sharper, closer photo, or paste the booking text.');
 }
+// gives up with a message instead of waiting forever
+const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('took too long')), ms))]);
 async function readFile(f) {
   open(head('Reading your ticket', 'This takes a moment.'));
-  try { const r = await Scan.file(f, c => DB.byIATA.has(c)); if (sheet.open) gotLegs(r); }
-  catch (e) { console.warn(e); if (sheet.open) scanSheet('That file could not be read. Try a JPG or PNG photo, a screenshot or an unlocked PDF.'); }
+  try { const r = await within(45000, Scan.file(f, c => DB.byIATA.has(c))); if (sheet.open) gotLegs(r); }
+  catch (e) { console.warn(e); if (sheet.open) scanSheet(`That file could not be read. Try a screenshot of the boarding pass, a JPG or PNG photo, or an unlocked PDF. <span class="dim sm">(${esc(e?.message || e)})</span>`); }
 }
 async function liveScan(b) {
-  const box = $('.cam', sheet); box.hidden = false; b.textContent = 'Starting camera'; b.disabled = true;
-  try { await Scan.live($('video', box), gotLegs); b.textContent = 'Looking for a barcode'; }
-  catch { if (sheet.open && box.isConnected) { box.hidden = true; b.textContent = 'Camera is off. Allow it in settings, or choose a photo.'; } Scan.stop(); }
+  const box = $('.cam', sheet), st = $('#scanst', sheet), go = $('#camgo', sheet), t0 = Date.now();
+  box.hidden = false; st.hidden = false; st.textContent = 'Starting the camera'; b.hidden = true;
+  const tick = (n, other) => { if (!st.isConnected) return; const s = (Date.now() - t0) / 1000;
+    st.textContent = other ? "That barcode isn't a boarding pass. Point at the large barcode on the pass." : s < 8 ? 'Looking for the barcode. Fit it inside the box, about a hand\'s width away.' : 'Still looking. Try more light and hold steady, or tap Take photo.'; };
+  try { await Scan.live($('video', box), legs => { Native.buzz?.('light'); gotLegs(legs); }, tick); go.hidden = false; tick(0, false); }
+  catch (e) { console.warn(e); Scan.stop(); if (!sheet.open || !box.isConnected) return; box.hidden = true; go.hidden = true;
+    st.textContent = e?.name === 'NotAllowedError' ? 'The camera is blocked. On iPhone: Settings, then Apps, then Safari, then Camera, and choose Ask or Allow. Or take a photo with the button below.' : `The live camera didn't start (${esc(e?.name || e?.message || 'error')}). Use Take or choose a photo below instead.`; }
+}
+async function snapScan() {
+  const st = $('#scanst', sheet); if (st) st.textContent = 'Reading the photo';
+  try { const r = await within(30000, Scan.snap()); if (sheet.open) gotLegs(r); } catch (e) { if (sheet.open) scanSheet('That photo could not be read. Try again closer, or use a screenshot.'); }
 }
 function addLegs() {
   const add = []; let bad = '';
@@ -691,6 +701,7 @@ document.addEventListener('click', async e => {
   if (d.do === 'checkin') return checkin();
   if (d.do === 'scan') return scanSheet();
   if (d.do === 'cam') return liveScan(b);
+  if (d.do === 'snap') return snapScan();
   if (d.do === 'paste') return gotLegs({ legs: Scan.text($('#tt').value, c => DB.byIATA.has(c)), typed: true });
   if (d.do === 'nearby') return nearby.port ? atAirport(nearby) : arrive(nearby);
   if (d.do === 'visiting') { const h = here; return arrive(h.at, h.test, h.at.port); }
