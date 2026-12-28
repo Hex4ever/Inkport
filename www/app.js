@@ -26,11 +26,12 @@ const ICON = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 ICON.arch = '<path d="M3 21h18M5 21V10M19 21V10M4 10h16L12 4zM9 21v-6a3 3 0 0 1 6 0v6"/>';
 ICON.gear = '<path d="M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-1.820-.330 1.650 1.650 0 0 0-1 1.510V21a2 2 0 1 1-4 0v-.090A1.650 1.650 0 0 0 9 19.400a1.650 1.650 0 0 0-1.820.330l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0 .330-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 1 1 0-4h.090A1.650 1.650 0 0 0 4.600 9a1.650 1.650 0 0 0-.330-1.820l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 1.820.330H9a1.650 1.650 0 0 0 1-1.510V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.330l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0-.330 1.820V9a1.650 1.650 0 0 0 1.510 1H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/>';
+ICON.user = '<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>';
 ICON.home = '<path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-5h4v5"/>';
 ICON.camera = '<path d="M4 8h3l2-3h6l2 3h3q1 0 1 1v9q0 1-1 1H4q-1 0-1-1V9q0-1 1-1z"/><circle cx="12" cy="13" r="3.500"/>';
 ICON.cal = '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>';
 ICON.scan = '<path d="M4 8V5q0-1 1-1h3M16 4h3q1 0 1 1v3M20 16v3q0 1-1 1h-3M8 20H5q-1 0-1-1v-3M8 8v8M11 8v8M13.500 8v8M16 8v8"/>';
-const TABS = [['home','Globe','globe'],['passport','Passport','stamp'],['flights','Flights','plane'],['badges','Badges','star'],['ranks','Ranks','ranks']];
+const TABS = [['home','Globe','globe'],['passport','Passport','stamp'],['flights','Flights','plane'],['badges','Badges','star'],['ranks','Levels','ranks']];
 
 const DB = {}; let photosReady = false, S, T, globe, tab = 'home', ranksBy = 'points', region = 'All', view = null, show = 'todo', fly = 'flights', cmap, nearby = null, undo = null, pp = 'stamps', mk = 'w', fresh = null;
 
@@ -47,8 +48,6 @@ function sample() {
     flights: [['BLR','NRT','2026-04-03','JL 754'],['NRT','BLR','2026-04-12','JL 753'],['BLR','SIN','2025-05-02','SQ 503'],['SIN','BKK','2025-05-07','SQ 976'],['BKK','BLR','2025-05-12','TG 325'],['BLR','HKT','2025-12-20','6E 1065'],['HKT','BLR','2025-12-26','6E 1066'],['BLR','DXB','2024-02-11','EK 567'],['DXB','BLR','2024-02-14','EK 566'],['BLR','DOH','2024-09-14','QR 573'],['DOH','CDG','2024-09-14','QR 39'],['FCO','BLR','2024-09-26','EK 96'],['BOM','NBO','2026-08-12','KQ 203'],['NBO','BOM','2026-08-19','KQ 202']].map(([a, b, date, flight]) => ({ id: uid(), a, b, date, flight, scan: true })) };
 }
 // [name, home, countries, cities, km flown, share of points that is GPS verified]
-const RIVALS = [['Maren Solberg','Norway',74,212,612000,.81],['Tomás Quiroga','Argentina',61,175,498000,.77],['Aiko Tanabe','Japan',52,188,431000,.9],['Nadia Haddad','Morocco',48,120,287000,.72],['Priyanka Rao','India',39,131,254000,.88],['Callum Reid','New Zealand',36,94,372000,.6],['Ines Carvalho','Portugal',31,109,143000,.85],['Joon-ho Baek','South Korea',27,71,198000,.7],['Thandi Mokoena','South Africa',22,58,161000,.83],['Lucas Meyer','Germany',19,77,64000,.55],['Arjun Menon','India',14,46,72000,.92],['Sofia Lindqvist','Sweden',12,39,41000,.64],['Mateo Ruiz','Mexico',10,28,37000,.7],['Grace Okafor','Nigeria',7,16,29000,.86],['Hana Novak','Czechia',5,21,9000,.5],['Omar Farouk','Egypt',3,9,7000,1]]
-  .map(([name, home, un, cities, dist, share]) => { const p = un * 100 * share + un * 25 * (1 - share) + cities * (20 * share + 5 * (1 - share)) + cities * .8 * (40 * share + 10 * (1 - share)) + cities * .5 * 6 + dist / 500; return { name, home, un, cities, regions: Math.round(cities * .8), airports: Math.round(cities * .5), dist, points: Math.round(p), gps: Math.round(p * share) }; });
 
 /* ---------- state ---------- */
 // Version 2 keeps every visit, a home country and landmarks. Older saves get one visit per dated country stamp.
@@ -97,8 +96,8 @@ function refresh() {
   T = tally(S, DB, today());
   globe?.set({ seen: new Map(T.countries.map(s => [s.cc, !!s.gps])), dots: T.cities, arcs: T.flights, ports: T.airports, thru: new Set(T.passed.keys()), marks: [...T.marks.got.values()], home: S.home });
   const next = LEVELS[T.level + 1];
-  $('#lvl').innerHTML = `<span>${LEVELS[T.level][1]}<br>${nf(T.points)} points</span><b>${T.level + 1}</b>`;
-  $('#lvl').title = next ? nf(next[0] - T.points) + ' points to ' + next[1] : 'Top level';
+  $('#me').innerHTML = `<span>${LEVELS[T.level][1]}<br>${nf(T.points)} points</span>${avatar()}`;
+  $('#me').title = next ? nf(next[0] - T.points) + ' points to ' + next[1] : 'Top level';
   render();
 }
 
@@ -379,6 +378,25 @@ function statsView() {
   <small class="dim">Hours are estimated from distance, at 800 km/h plus 30 minutes for take-off and landing. Airlines come from flight numbers.</small>${note('These are sample flights.')}`;
 }
 
+/* ---------- profile ---------- */
+// Round avatar: your initials (or a person), a ring that fills towards the next level, and the level number.
+function avatar(big) {
+  const lo = LEVELS[T.level][0], nx = LEVELS[T.level + 1], pct = nx ? (T.points - lo) / (nx[0] - lo) * 100 : 100;
+  const ini = (S.name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => [...w][0].toUpperCase()).join('');
+  return `<i class="ava${big ? ' big' : ''}" style="--p:${pct.toFixed(1)}%"><i>${ini ? esc(ini) : ic('user')}</i><em>${T.level + 1}</em></i>`;
+}
+function profileSheet() {
+  const nx = LEVELS[T.level + 1];
+  open(`<div class="prof">${avatar(true)}<div><h2>${esc(S.name || 'Traveller')}</h2><p class="dim">Level ${T.level + 1}, ${LEVELS[T.level][1]}. ${nf(T.points)} points${nx ? ', ' + nf(nx[0] - T.points) + ' to ' + nx[1] : ''}.</p></div><button class="x" data-do="close" aria-label="Close">×</button></div>
+    <label>Your name<input id="pname" maxlength="40" autocomplete="name" placeholder="Add your name" value="${esc(S.name || '')}"></label>
+    <div class="menu">
+      <button data-go="ranks">${ic('ranks')}<span>Levels and records</span></button>
+      <button data-go="badges">${ic('star')}<span>Badges</span></button>
+      <button data-do="settings">${ic('gear')}<span>Settings</span><small class="dim">Home country, sounds, vibration</small></button>
+      <button data-do="backup">${ic('home')}<span>Save a backup</span><small class="dim">Keep your trips safe</small></button>
+    </div>`);
+}
+
 /* ---------- settings ---------- */
 function settingsSheet() {
   const p = FX.prefs, h = S.home && DB.byCC.get(S.home);
@@ -441,13 +459,14 @@ const VIEW = {
     return `<div><h2>${on.length} of ${BADGES.length} badges</h2>${off[0] ? `<p class="dim">Closest: ${off[0].b.name}. ${off[0].b.how}.</p>` : ''}</div><div class="pins">${on.map(cell).join('')}</div>${off.length ? `<h3>Still to earn</h3><div class="pins">${off.map(cell).join('')}</div>` : ''}${note('Badges reflect sample trips.')}`;
   },
   ranks() {
-    const K = { points: ['Points', x => x.points, ''], un: ['Countries', x => x.un, ''], regions: ['Regions', x => x.regions, ''], airports: ['Airports', x => x.airports, ''], dist: ['Distance', x => x.dist, ' km'] }, [, get, u] = K[ranksBy];
-    const me = { name: 'You', me: 1, un: T.un, cities: T.cities.length, regions: T.regionCount, airports: T.airports.length, dist: T.dist, points: T.points, gps: T.gps };
-    const l = [...RIVALS, me].sort((a, b) => get(b) - get(a)), at = l.indexOf(me), up = l[at - 1];
-    return `<div><h2>You're ${at + 1}${['th','st','nd','rd'][(at + 1) % 100 > 10 && (at + 1) % 100 < 14 ? 0 : (at + 1) % 10] || 'th'} in the world</h2><p class="dim">${up ? nf(get(up) - get(me)) + (u || ({ un: ' more countries', regions: ' more regions', airports: ' more airports' }[ranksBy] || ' points')) + ' to catch ' + up.name + '.' : 'Nobody ahead of you.'}</p></div>
-    <div class="chips">${Object.entries(K).map(([k, v]) => `<button data-by="${k}" aria-pressed="${k === ranksBy}">${v[0]}</button>`).join('')}</div>
-    <ol class="list">${l.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="rank">${i + 1}</span><div class="mid"><b>${x.name}</b><br><small class="dim">${x.un} countries, ${x.regions} regions</small>${ranksBy === 'points' ? `<div class="bar" style="width:${Math.max(6, x.points / l[0].points * 100)}%"><i style="width:${x.points ? x.gps / x.points * 100 : 0}%"></i><i style="flex:1"></i></div>` : ''}</div><b class="num">${nf(get(x))}${u}</b></li>`).join('')}</ol>
-    <small class="dim">Bars show GPS verified points first, then points added by hand. The other travellers are made up for this prototype.</small>`;
+    const lo = LEVELS[T.level][0], nx = LEVELS[T.level + 1], w = nx ? (T.points - lo) / (nx[0] - lo) * 100 : 100, g = T.points ? T.gps / T.points : 0;
+    const rec = [[T.un, S.home ? 'countries abroad' : 'countries'], [T.regionCount, 'regions'], [T.cities.length, 'cities'], [T.airports.length, 'airports'], [T.flights.length, 'flights'], [Math.round(T.dist), 'km flown'], [T.marks.got.size, 'landmarks'], [T.photos.length, 'landmark photos'], [Math.round(g * 100) + '%', 'points GPS verified']];
+    return `<div><h2>Level ${T.level + 1}, ${LEVELS[T.level][1]}</h2><p class="dim">${nf(T.points)} points. ${nx ? nf(nx[0] - T.points) + ' more to reach ' + nx[1] + '.' : 'You have reached the top level.'}</p></div>
+    <div class="xp"><div class="bar"><i style="width:${w * g}%"></i><i style="width:${w * (1 - g)}%"></i></div></div>
+    <ol class="list ladder">${LEVELS.map(([at, name], i) => { const done = i < T.level, now = i === T.level; return `<li class="${now ? 'me' : done ? 'done' : 'off'}"><span class="rank">${i + 1}</span><div class="mid"><b>${name}</b><br><small class="dim">${at ? 'From ' + nf(at) + ' points' : 'Where everyone starts'}</small></div><span class="tag${done || now ? ' yes' : ''}">${done ? 'Reached' : now ? 'You are here' : nf(at - T.points) + ' to go'}</span></li>`; }).join('')}</ol>
+    <h3>Your records</h3><div class="figs recs">${rec.map(([v, l]) => `<div><b class="num">${typeof v === 'number' ? nf(v) : v}</b><span class="dim sm">${l}</span></div>`).join('')}</div>
+    ${note('These are sample trips.')}
+    <small class="dim">Only your own trips are shown. Leaderboards with other travellers need accounts, so they aren't in the app yet.</small>`;
   }
 };
 function render() {
@@ -636,7 +655,7 @@ document.addEventListener('input', e => {
 });
 // the full camera can't open while the live view holds it
 document.addEventListener('click', e => { if (e.target.closest?.('#snapl')) Scan.stop(); }, true);
-document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) return restore(e.target.files[0]); if (e.target.id === 'mp' && e.target.files[0]) return addPhoto(e.target.dataset.k, e.target.files[0]); if (e.target.id === 'pSound' || e.target.id === 'pBuzz') return FX.set(e.target.id === 'pSound' ? 'sound' : 'buzz', e.target.checked); if ((e.target.id === 'tf' || e.target.id === 'tf2') && e.target.files[0]) return readFile(e.target.files[0]); if (e.target.id === 'cd') { const cc = e.target.dataset.cc, v = e.target.value; commit(() => stampOf(cc).date = v, 'Date saved'); countrySheet(cc); } });
+document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) return restore(e.target.files[0]); if (e.target.id === 'mp' && e.target.files[0]) return addPhoto(e.target.dataset.k, e.target.files[0]); if (e.target.id === 'pSound' || e.target.id === 'pBuzz') return FX.set(e.target.id === 'pSound' ? 'sound' : 'buzz', e.target.checked); if (e.target.id === 'pname') { const v = e.target.value.trim().slice(0, 40); if (v) S.name = v; else delete S.name; save(); refresh(); return profileSheet(); } if ((e.target.id === 'tf' || e.target.id === 'tf2') && e.target.files[0]) return readFile(e.target.files[0]); if (e.target.id === 'cd') { const cc = e.target.dataset.cc, v = e.target.value; commit(() => stampOf(cc).date = v, 'Date saved'); countrySheet(cc); } });
 
 /* ---------- backup ---------- */
 async function backup() {
@@ -660,7 +679,7 @@ document.addEventListener('click', async e => {
   if (e.target === sheet) return sheet.close();
   if (!e.target.closest('.find')) document.querySelectorAll('.hits').forEach(h => h.innerHTML = '');
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (b.id === 'lvl') return goTab('badges');
+  if (b.id === 'me') return profileSheet();
   if (b.id === 'set') return settingsSheet();
   if (d.pp) { pp = d.pp; render(); panel.scrollTop = 0; return; }
   if (d.mkset) { mk = d.mkset; return render(); }
@@ -710,10 +729,11 @@ document.addEventListener('click', async e => {
   if (d.do === 'passing') { const p = here.at.port; nearby = null; commit(() => addPort(p.i, true, today()), p.i + ' checked in. Airport only'); tab = 'flights'; fly = 'airports'; render(); panel.scrollTop = 0; globe.go(p.lng, p.lat); return sheet.close(); }
   if (d.fly) { fly = d.fly; render(); panel.scrollTop = 0; return; }
   if (d.do === 'settings') return settingsSheet();
+  if (d.go) { sheet.close(); return goTab(d.go); }
   if (d.port) return portSheet(d.port);
   if (d.rma) { commit(() => S.stamps = S.stamps.filter(s => s.id !== d.rma), 'Airport removed'); return sheet.close(); }
   if (d.do === 'close') return sheet.close();
-  if (d.do === 'clear') return commit(() => S = { v: 1, sample: false, stamps: [], flights: [] }, 'Clean passport. Sample trips cleared');
+  if (d.do === 'clear') return commit(() => S = { v: 1, sample: false, stamps: [], flights: [], ...(S.name ? { name: S.name } : {}) }, 'Clean passport. Sample trips cleared');
 });
 sheet.addEventListener('close', () => { Scan.stop(); globe.set({ sel: null }); cmap.select(null); });
 document.addEventListener('submit', e => {

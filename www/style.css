@@ -253,3 +253,16 @@ dialog.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
 .stamp{transition:transform .15s}
 .snap .stamp .when{display:none}
 .snap .stamp{--stamp-bg:#111113;width:92px!important;background:#111113e6;border-radius:12px;padding:6px 4px 0}
+
+/* profile avatar */
+.ava{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--blue) var(--p),#2a2a30 0);box-shadow:0 0 18px #2f9bff66;font-style:normal;flex:none}
+.ava>i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#16161a;color:#fff;font:700 17px/1 "Saira Condensed",sans-serif;font-style:normal;letter-spacing:.5px}
+.ava>i .i{width:22px;height:22px;color:var(--dim)}
+.ava em{position:absolute;right:-4px;bottom:-3px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--blue);color:var(--on);border:2px solid #000;font:700 12px/15px "Saira Condensed",sans-serif;font-style:normal;text-align:center}
+.ava.big{width:72px;height:72px}.ava.big>i{width:64px;height:64px;font-size:28px}.ava.big>i .i{width:34px;height:34px}.ava.big em{min-width:26px;height:26px;font-size:16px;line-height:22px;border-radius:13px}
+.prof{display:flex;align-items:center;gap:16px}.prof>div{flex:1;min-width:0}.prof h2{overflow:hidden;text-overflow:ellipsis}
+.menu{display:grid;gap:8px}
+.menu button{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:12px;text-align:left;min-height:56px;padding:8px 14px;border-radius:12px;background:#1a1a1e;color:#fff;font-size:17px}
+.menu button .i{grid-row:span 2;color:var(--blue)}.menu button small{grid-column:2;font-size:13px}
+.ladder li.off{opacity:.55}.ladder li.me .rank{color:var(--blue)}
+.recs{grid-template-columns:repeat(3,minmax(0,1fr))}
